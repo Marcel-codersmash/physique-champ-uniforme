@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physique Spé Terminale — Mouvements & Énergies dans un Champ Uniforme</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- MathJax pour un rendu mathématique propre -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Styles personnalisés légers pour les curseurs et le canevas */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- En-tête de navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                    $\vec{g}$
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Physique-Chimie • Spé Terminale</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Mouvements et énergies dans un champ uniforme</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Prêt pour la simulation
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteneur principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- SECTION 1 : PROTOCOLE MÉTHODOLOGIQUE (Système, Référentiel, Bilan des forces) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 text-xs font-semibold uppercase tracking-wider bg-blue-600 rounded">Étape 1</span>
+                    <h2 class="font-semibold text-sm sm:text-base">Démarche Méthodologique (Exigible au Bac)</h2>
+                </div>
+                <p class="text-xs text-slate-300">Sélectionnez le contexte physique pour établir les équations du mouvement</p>
+            </div>
+
+            <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- Choix 1 : Le Système -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <label for="select-system" class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1.5">
+                            1. Choix du Système
+                        </label>
+                        <select id="select-system" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="projectile">Bille / Projectile (masse m = 0,20 kg)</option>
+                            <option value="ballon">Ballon de basket (masse m = 0,60 kg)</option>
+                            <option value="proton">Proton $\text{H}^+$ dans champ $\vec{E}$ ($q = +e$)</option>
+                            <option value="electron">Électron $e^-$ dans champ $\vec{E}$ ($q = -e$)</option>
+                        </select>
+                        <p id="system-desc" class="mt-2.5 text-xs text-slate-600 leading-relaxed">
+                            Système étudié : {Bille ponctuelle} de masse $m = 0,20\text{ kg}$ et de charge électrique nulle ($q = 0\text{ C}$).
+                        </p>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-200 flex justify-between text-xs font-mono text-slate-700">
+                        <span>Masse : <strong id="val-mass">0,20 kg</strong></span>
+                        <span>Charge : <strong id="val-charge">0 C</strong></span>
+                    </div>
+                </div>
+
+                <!-- Choix 2 : Le Référentiel -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <label for="select-ref" class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1.5">
+                            2. Choix du Référentiel
+                        </label>
+                        <select id="select-ref" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="terrestre">Référentiel terrestre (supposé galiléen)</option>
+                            <option value="laboratoire">Référentiel du laboratoire (supposé galiléen)</option>
+                            <option value="non-galileen">Référentiel non galiléen (ex: ascenseur accéléré)</option>
+                        </select>
+                        <p id="ref-desc" class="mt-2.5 text-xs text-slate-600 leading-relaxed">
+                            Référentiel terrestre supposé galiléen sur la courte durée de l'expérience, muni d'un repère orthonormé $(O ; \vec{i}, \vec{j}, \vec{k})$.
+                        </p>
+                    </div>
+                    <div id="ref-alert" class="mt-3 pt-2.5 border-t border-slate-200 text-xs font-medium text-emerald-700 flex items-center gap-1.5">
+                        <span>✓</span>
+                        <span>2e loi de Newton applicable directement</span>
+                    </div>
+                </div>
+
+                <!-- Choix 3 : Bilan des forces et valeurs -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <span class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1.5">
+                            3. Bilan des Forces & Intensités
+                        </span>
+                        <div class="space-y-2 text-xs">
+                            <label class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200 cursor-pointer">
+                                <span class="flex items-center gap-2 font-medium text-slate-700">
+                                    <input type="checkbox" id="force-poids" checked class="rounded text-blue-600 focus:ring-blue-500">
+                                    Poids $\vec{P} = m\vec{g}$
+                                </span>
+                                <span id="val-poids" class="font-mono font-semibold text-rose-600">1,96 N</span>
+                            </label>
+
+                            <label class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200 cursor-pointer">
+                                <span class="flex items-center gap-2 font-medium text-slate-700">
+                                    <input type="checkbox" id="force-elec" class="rounded text-blue-600 focus:ring-blue-500">
+                                    Force élec. $\vec{F}_e = q\vec{E}$
+                                </span>
+                                <span id="val-elec" class="font-mono font-semibold text-violet-600">0,00 N</span>
+                            </label>
+
+                            <label class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200 cursor-pointer">
+                                <span class="flex items-center gap-2 font-medium text-slate-700">
+                                    <input type="checkbox" id="force-frott" class="rounded text-blue-600 focus:ring-blue-500">
+                                    Frottements fluides $\vec{f}$
+                                </span>
+                                <span id="val-frott" class="font-mono font-semibold text-amber-600">Négligés</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-200 text-xs text-slate-600 flex justify-between">
+                        <span>Champ uniforme actif :</span>
+                        <strong id="active-field-label" class="text-slate-900">Pesanteur ($g = 9,81\text{ m}\cdot\text{s}^{-2}$)</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2 : SIMULATEUR INTERACTIF & RÉGLAGES -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Panneau de contrôle à gauche (4 colonnes) -->
+            <div class="lg:col-span-4 space-y-5">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-slate-900 text-sm uppercase tracking-wider">Conditions Initiales & Champ</h3>
+                        <span class="text-xs font-mono bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-semibold">t = 0 s</span>
+                    </div>
+
+                    <!-- Vitesse initiale v0 -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <label for="slider-v0" class="text-slate-700">Vitesse initiale $v_0$</label>
+                            <span id="display-v0" class="font-mono font-bold text-blue-600">15,0 m/s</span>
+                        </div>
+                        <input type="range" id="slider-v0" min="2" max="30" step="0.5" value="15" class="w-full">
+                    </div>
+
+                    <!-- Angle de tir alpha -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <label for="slider-angle" class="text-slate-700">Angle de tir $\alpha$ (dans plan $Oxy$)</label>
+                            <span id="display-angle" class="font-mono font-bold text-blue-600">45°</span>
+                        </div>
+                        <input type="range" id="slider-angle" min="-60" max="85" step="1" value="45" class="w-full">
+                    </div>
+
+                    <!-- Altitude initiale y0 -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <label for="slider-y0" class="text-slate-700">Altitude initiale $y_0$</label>
+                            <span id="display-y0" class="font-mono font-bold text-blue-600">2,0 m</span>
+                        </div>
+                        <input type="range" id="slider-y0" min="0" max="15" step="0.5" value="2" class="w-full">
+                    </div>
+
+                    <!-- Vitesse latérale vz0 (pour la 3e coordonnée z) -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <label for="slider-vz0" class="text-slate-700">Composante initiale $v_{0z}$ (axe $Oz$)</label>
+                            <span id="display-vz0" class="font-mono font-bold text-indigo-600">0,0 m/s</span>
+                        </div>
+                        <input type="range" id="slider-vz0" min="-10" max="10" step="0.5" value="0" class="w-full">
+                        <p class="text-[11px] text-slate-400 mt-0.5">Permet d'observer le mouvement sur la 3e coordonnée $z(t)$.</p>
+                    </div>
+
+                    <!-- Intensité du champ uniforme (g ou E) -->
+                    <div id="field-control-box" class="pt-2 border-t border-slate-100">
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <label id="label-field-slider" for="slider-field" class="text-slate-700">Intensité de pesanteur $g$</label>
+                            <span id="display-field" class="font-mono font-bold text-rose-600">9,81 m/s²</span>
+                        </div>
+                        <input type="range" id="slider-field" min="1.6" max="20" step="0.1" value="9.81" class="w-full">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>Lune (1,62)</span>
+                            <span>Terre (9,81)</span>
+                            <span>Jupiter (24,8 → 20)</span>
+                        </div>
+                    </div>
+
+                    <!-- Options d'affichage des vecteurs -->
+                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                        <span class="block text-xs font-semibold text-slate-700">Vecteurs affichés sur la courbe :</span>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" id="toggle-vec-v" checked class="rounded text-emerald-600">
+                                <span class="text-emerald-700 font-medium">Vitesse $\vec{v}(t)$</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" id="toggle-vec-a" checked class="rounded text-rose-600">
+                                <span class="text-rose-700 font-medium">Accélération $\vec{a}(t)$</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" id="toggle-vec-om" checked class="rounded text-blue-600">
+                                <span class="text-blue-700 font-medium">Position $\vec{OM}(t)$</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" id="toggle-angles" checked class="rounded text-amber-600">
+                                <span class="text-amber-700 font-medium">Angles $\alpha$ et $\theta(t)$</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Encadré Énergies (Conservation / Variation) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-slate-900 text-sm uppercase tracking-wider">Bilan Énergétique Instantané</h3>
+                        <span id="energy-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Em conservée</span>
+                    </div>
+                    
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <div class="flex justify-between font-mono mb-0.5">
+                                <span class="text-slate-600">Énergie cinétique $E_c = \frac{1}{2}mv^2$</span>
+                                <span id="val-ec" class="font-bold text-emerald-600">22,50 J</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                <div id="bar-ec" class="bg-emerald-500 h-2 rounded-full transition-all duration-75" style="width: 85%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between font-mono mb-0.5">
+                                <span class="text-slate-600">Énergie potentielle $E_p$</span>
+                                <span id="val-ep" class="font-bold text-blue-600">3,92 J</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                <div id="bar-ep" class="bg-blue-500 h-2 rounded-full transition-all duration-75" style="width: 15%"></div>
+                            </div>
+                        </div>
+
+                        <div class="pt-1 border-t border-slate-100 flex justify-between font-mono text-sm">
+                            <span class="font-semibold text-slate-800">Énergie mécanique $E_m$</span>
+                            <span id="val-em" class="font-bold text-slate-900">26,42 J</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone Canvas & Chronomètre à droite (8 colonnes) -->
+            <div class="lg:col-span-8 flex flex-col space-y-4">
+                
+                <!-- Barre d'outils lecture + Chronomètre -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <button id="btn-play" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                            <span>Lancer</span>
+                        </button>
+                        <button id="btn-pause" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+                            <span>Pause</span>
+                        </button>
+                        <button id="btn-step" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs sm:text-sm transition" title="Avancer pas à pas">
+                            +0,05 s
+                        </button>
+                        <button id="btn-reset" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-sm transition">
+                            Réinitialiser
+                        </button>
+                    </div>
+
+                    <!-- Chronomètre numérique -->
+                    <div class="flex items-center gap-3 bg-slate-900 text-white px-4 py-2 rounded-xl shadow-inner">
+                        <div class="text-right">
+                            <span class="block text-[10px] uppercase tracking-wider text-slate-400">Chronomètre $t$</span>
+                            <span id="chrono-display" class="font-mono text-lg sm:text-xl font-bold text-amber-400">0,00 s</span>
+                        </div>
+                        <div class="h-7 w-px bg-slate-700"></div>
+                        <div>
+                            <span class="block text-[10px] uppercase tracking-wider text-slate-400">Vitesse $v(t)$</span>
+                            <span id="speed-display" class="font-mono text-sm sm:text-base font-bold text-emerald-400">15,00 m/s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canevas de trajectoire parabolique -->
+                <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex-1 min-h-[380px] sm:min-h-[440px]">
+                    <canvas id="sim-canvas" class="w-full h-full block"></canvas>
+                    
+                    <!-- Légende flottante en haut à droite du canevas -->
+                    <div class="absolute top-3 right-3 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-xl p-2.5 text-xs space-y-1.5 shadow-sm pointer-events-none">
+                        <div class="font-semibold text-slate-800 border-b border-slate-200 pb-1">Repère $(O ; \vec{i}, \vec{j})$</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-blue-600 inline-block"></span> Position $\vec{OM}(t)$</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-emerald-600 inline-block"></span> Vitesse $\vec{v}(t)$</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-rose-600 inline-block"></span> Accélération $\vec{a}(t)$</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-0.5 border-b-2 border-dashed border-slate-400 inline-block"></span> Parabole théorique</div>
+                    </div>
+
+                    <!-- Indicateur de nature du mouvement en bas à gauche -->
+                    <div class="absolute bottom-3 left-3 bg-slate-900/85 backdrop-blur-sm text-white rounded-xl px-3.5 py-2 text-xs shadow-sm pointer-events-none">
+                        <span class="text-slate-400">Nature du mouvement : </span>
+                        <strong id="motion-nature" class="text-amber-300">Parabolique uniformément accéléré</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3 : CHAÎNE CINÉMATIQUE À 3 COORDONNÉES (Position -> Vitesse -> Accélération) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 text-xs font-semibold uppercase tracking-wider bg-indigo-600 rounded">Étape 2</span>
+                    <h2 class="font-semibold text-sm sm:text-base">Chaîne Cinématique à 3 Coordonnées : Position $\rightarrow$ Vitesse $\rightarrow$ Accélération</h2>
+                </div>
+                <span class="text-xs text-slate-300 font-mono">Dérivation temporelle $\frac{d}{dt}$ et Intégration</span>
+            </div>
+
+            <div class="p-5">
+                <!-- Grille de progression : Position -> Vitesse -> Accélération -->
+                <div class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+                    
+                    <!-- BLOC 1 : VECTEUR POSITION OM(t) -->
+                    <div class="lg:col-span-3 bg-blue-50/60 border border-blue-200 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-blue-800">1. Vecteur Position $\vec{OM}(t)$</span>
+                                <span class="text-xs font-mono bg-blue-100 text-blue-800 px-2 py-0.5 rounded">en m</span>
+                            </div>
+                            <div class="space-y-2 font-mono text-xs sm:text-sm bg-white p-3 rounded-lg border border-blue-100">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$x(t) =$</span>
+                                    <span id="coord-x" class="font-bold text-blue-700">0,00 m</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$y(t) =$</span>
+                                    <span id="coord-y" class="font-bold text-blue-700">2,00 m</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$z(t) =$</span>
+                                    <span id="coord-z" class="font-bold text-indigo-700">0,00 m</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-blue-200/60 text-xs text-blue-900 flex justify-between font-mono">
+                            <span>Norme $\|\vec{OM}\| =$</span>
+                            <strong id="norm-om">2,00 m</strong>
+                        </div>
+                    </div>
+
+                    <!-- FLÈCHE DÉRIVATION 1 -->
+                    <div class="lg:col-span-1 flex flex-col items-center justify-center py-1">
+                        <span class="text-[11px] font-mono font-semibold text-slate-500 mb-1">$\vec{v} = \frac{d\vec{OM}}{dt}$</span>
+                        <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-700 font-bold rotate-90 lg:rotate-0">
+                            →
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1">Dérivée</span>
+                    </div>
+
+                    <!-- BLOC 2 : VECTEUR VITESSE v(t) -->
+                    <div class="lg:col-span-3 bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">2. Vecteur Vitesse $\vec{v}(t)$</span>
+                                <span class="text-xs font-mono bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">en m$\cdot$s$^{-1}$</span>
+                            </div>
+                            <div class="space-y-2 font-mono text-xs sm:text-sm bg-white p-3 rounded-lg border border-emerald-100">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$v_x(t) =$</span>
+                                    <span id="coord-vx" class="font-bold text-emerald-700">10,61 m/s</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$v_y(t) =$</span>
+                                    <span id="coord-vy" class="font-bold text-emerald-700">10,61 m/s</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$v_z(t) =$</span>
+                                    <span id="coord-vz" class="font-bold text-indigo-700">0,00 m/s</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-emerald-200/60 text-xs text-emerald-900 flex justify-between font-mono">
+                            <span>Angle $\theta(t) =$</span>
+                            <strong id="angle-vt">45,0°</strong>
+                        </div>
+                    </div>
+
+                    <!-- FLÈCHE DÉRIVATION 2 -->
+                    <div class="lg:col-span-1 flex flex-col items-center justify-center py-1">
+                        <span class="text-[11px] font-mono font-semibold text-slate-500 mb-1">$\vec{a} = \frac{d\vec{v}}{dt}$</span>
+                        <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-700 font-bold rotate-90 lg:rotate-0">
+                            →
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1">Dérivée</span>
+                    </div>
+
+                    <!-- BLOC 3 : VECTEUR ACCÉLÉRATION a(t) -->
+                    <div class="lg:col-span-3 bg-rose-50/60 border border-rose-200 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-rose-800">3. Vecteur Accélération $\vec{a}(t)$</span>
+                                <span class="text-xs font-mono bg-rose-100 text-rose-800 px-2 py-0.5 rounded">en m$\cdot$s$^{-2}$</span>
+                            </div>
+                            <div class="space-y-2 font-mono text-xs sm:text-sm bg-white p-3 rounded-lg border border-rose-100">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$a_x(t) =$</span>
+                                    <span id="coord-ax" class="font-bold text-rose-700">0,00 m/s²</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$a_y(t) =$</span>
+                                    <span id="coord-ay" class="font-bold text-rose-700">-9,81 m/s²</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">$a_z(t) =$</span>
+                                    <span id="coord-az" class="font-bold text-indigo-700">0,00 m/s²</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-rose-200/60 text-xs text-rose-900 flex justify-between font-mono">
+                            <span>Norme $\|\vec{a}\| =$</span>
+                            <strong id="norm-a">9,81 m/s²</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Équations horaires littérales et numériques générées dynamiquement -->
+                <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Équations horaires du mouvement (avec vos valeurs)</h4>
+                        <div id="equations-horaires" class="font-mono text-xs text-slate-800 space-y-1.5 bg-white p-3 rounded-lg border border-slate-200">
+                            <!-- Rempli dynamiquement par JS -->
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Grandeurs caractéristiques de la trajectoire</h4>
+                        <div id="trajectoire-stats" class="font-mono text-xs text-slate-800 space-y-1.5 bg-white p-3 rounded-lg border border-slate-200">
+                            <!-- Rempli dynamiquement par JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
+        Outil interactif de révision — Spécialité Physique-Chimie Terminale (Programme officiel : Mouvements et interactions).
+    </footer>
+
+    <!-- MOTEUR PHYSIQUE ET GRAPHIQUE -->
+    <script>
+        // =========================================================================
+        // 1. ÉTAT GLOBAL DE LA SIMULATION
+        // =========================================================================
+        const state = {
+            system: 'projectile',     // projectile | ballon | proton | electron
+            referentiel: 'terrestre', // terrestre | laboratoire | non-galileen
+            mass: 0.20,               // kg
+            charge: 0,                // C
+            usePoids: true,
+            useElec: false,
+            useFrott: false,
+
+            // Conditions initiales
+            v0: 15.0,                 // m/s
+            angleDeg: 45,             // degrés
+            y0: 2.0,                  // m
+            vz0: 0.0,                 // m/s
+
+            // Intensité du champ
+            fieldVal: 9.81,           // m/s² (pour g) ou V/m (pour E)
+
+            // Temps & Lecture
+            t: 0,
+            isPlaying: false,
+            dt: 0.016,                // pas de temps physique (s)
+            trail: [],                // historique des positions {x, y, z, t}
+
+            // État cinématique courant (3 coordonnées : x, y, z)
+            pos: { x: 0, y: 2.0, z: 0 },
+            vel: { x: 0, y: 0, z: 0 },
+            acc: { x: 0, y: -9.81, z: 0 },
+
+            // Options d'affichage
+            showVecV: true,
+            showVecA: true,
+            showVecOM: true,
+            showAngles: true
+        };
+
+        // Constantes physiques
+        const E_CHARGE = 1.602e-19; // C
+        const M_PROTON = 1.673e-27; // kg
+        const M_ELECTRON = 9.109e-31; // kg
+
+        // =========================================================================
+        // 2. RÉFÉRENCES DOM
+        // =========================================================================
+        const canvas = document.getElementById('sim-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const elSelectSystem = document.getElementById('select-system');
+        const elSelectRef = document.getElementById('select-ref');
+        const elCheckPoids = document.getElementById('force-poids');
+        const elCheckElec = document.getElementById('force-elec');
+        const elCheckFrott = document.getElementById('force-frott');
+
+        const sliderV0 = document.getElementById('slider-v0');
+        const sliderAngle = document.getElementById('slider-angle');
+        const sliderY0 = document.getElementById('slider-y0');
+        const sliderVz0 = document.getElementById('slider-vz0');
+        const sliderField = document.getElementById('slider-field');
+
+        // =========================================================================
+        // 3. CALCULS PHYSIQUES & MISE À JOUR DES PARAMÈTRES
+        // =========================================================================
+        function formatNum(num, decimals = 2) {
+            if (Math.abs(num) < 1e-10) return (0).toFixed(decimals).replace('.', ',');
+            if (Math.abs(num) >= 1e5 || (Math.abs(num) > 0 && Math.abs(num) < 1e-3)) {
+                return num.toExponential(2).replace('.', ',');
+            }
+            return num.toFixed(decimals).replace('.', ',');
+        }
+
+        function configureSystemPreset(sysKey) {
+            state.system = sysKey;
+            const descEl = document.getElementById('system-desc');
+            const labelField = document.getElementById('label-field-slider');
+
+            if (sysKey === 'projectile') {
+                state.mass = 0.20;
+                state.charge = 0;
+                elCheckPoids.checked = true;
+                elCheckElec.checked = false;
+                state.usePoids = true;
+                state.useElec = false;
+
+                sliderField.min = 1.6;
+                sliderField.max = 20;
+                sliderField.step = 0.1;
+                sliderField.value = 9.81;
+                state.fieldVal = 9.81;
+
+                sliderV0.value = 15;
+                state.v0 = 15;
+                sliderY0.value = 2;
+                state.y0 = 2;
+
+                labelField.innerHTML = 'Intensité de pesanteur $g$';
+                descEl.innerHTML = 'Système étudié : {Bille ponctuelle} de masse $m = 0,20\\text{ kg}$ et de charge nulle ($q = 0\\text{ C}$).';
+            } 
+            else if (sysKey === 'ballon') {
+                state.mass = 0.60;
+                state.charge = 0;
+                elCheckPoids.checked = true;
+                elCheckElec.checked = false;
+                state.usePoids = true;
+                state.useElec = false;
+
+                sliderField.min = 1.6;
+                sliderField.max = 20;
+                sliderField.step = 0.1;
+                sliderField.value = 9.81;
+                state.fieldVal = 9.81;
+
+                sliderV0.value = 12;
+                state.v0 = 12;
+                sliderY0.value = 2;
+                state.y0 = 2;
+
+                labelField.innerHTML = 'Intensité de pesanteur $g$';
+                descEl.innerHTML = 'Système étudié : {Ballon de basket} de masse $m = 0,60\\text{ kg}$ assimilé à son centre d\'inertie $G$.';
+            } 
+            else if (sysKey === 'proton') {
+                state.mass = M_PROTON;
+                state.charge = E_CHARGE;
+                elCheckPoids.checked = false; // Poids négligeable devant la force électrique
+                elCheckElec.checked = true;
+                state.usePoids = false;
+                state.useElec = true;
+
+                // Champ E adapté pour visualiser la parabole à l'échelle de l'écran
+                sliderField.min = 0.5e-7;
+                sliderField.max = 5e-7;
+                sliderField.step = 0.1e-7;
+                sliderField.value = 1.5e-7;
+                state.fieldVal = 1.5e-7;
+
+                sliderV0.value = 18;
+                state.v0 = 18;
+                sliderY0.value = 8;
+                state.y0 = 8;
+
+                labelField.innerHTML = 'Champ électrostatique $E$ (descendant)';
+                descEl.innerHTML = 'Système : {Proton $\\text{H}^+$} ($m = 1,67\\times 10^{-27}\\text{ kg}$, $q = +e$). Poids négligeable devant $\\vec{F}_e = q\\vec{E}$.';
+            } 
+            else if (sysKey === 'electron') {
+                state.mass = M_ELECTRON;
+                state.charge = -E_CHARGE;
+                elCheckPoids.checked = false;
+                elCheckElec.checked = true;
+                state.usePoids = false;
+                state.useElec = true;
+
+                sliderField.min = 0.5e-11;
+                sliderField.max = 3e-11;
+                sliderField.step = 0.1e-11;
+                sliderField.value = 1.0e-11;
+                state.fieldVal = 1.0e-11;
+
+                sliderV0.value = 18;
+                state.v0 = 18;
+                sliderY0.value = 2;
+                state.y0 = 2;
+
+                labelField.innerHTML = 'Champ électrostatique $E$ (descendant)';
+                descEl.innerHTML = 'Système : {Électron $e^-$} ($m = 9,11\\times 10^{-31}\\text{ kg}$, $q = -e < 0$). Dévié en sens inverse de $\\vec{E}$ !';
+            }
+
+            if (window.MathJax && MathJax.typesetPromise) {
+                MathJax.typesetPromise([descEl, labelField]).catch(() => {});
+            }
+            resetSimulation();
+        }
+
+        function computeConstantAcceleration() {
+            // Par convention : le champ uniforme g ou E est dirigé selon -j (vertical descendant)
+            let ay = 0;
+
+            if (state.usePoids) {
+                const g = (state.system === 'projectile' || state.system === 'ballon') ? state.fieldVal : 9.81;
+                ay -= g; // P = -m*g*j
+            }
+
+            if (state.useElec && state.charge !== 0) {
+                const E = (state.system === 'proton' || state.system === 'electron') ? state.fieldVal : 1.0e-7;
+                // F_e = q * E avec E selon -j => F_ey = -q * E
+                ay += (-state.charge * E) / state.mass;
+            }
+
+            // Si référentiel non galiléen (ex: ascenseur accéléré vers le haut à +2 m/s²)
+            if (state.referentiel === 'non-galileen') {
+                ay -= 2.0; // terme d'inertie d'entraînement
+            }
+
+            return { x: 0, y: ay, z: 0 };
+        }
+
+        function updateForcesUI() {
+            document.getElementById('val-mass').textContent = formatNum(state.mass) + ' kg';
+            document.getElementById('val-charge').textContent = state.charge === 0 ? '0 C' : formatNum(state.charge) + ' C';
+
+            const g = (state.system === 'projectile' || state.system === 'ballon') ? state.fieldVal : 9.81;
+            const P = state.usePoids ? state.mass * g : 0;
+            document.getElementById('val-poids').textContent = state.usePoids ? formatNum(P) + ' N' : '0 N (négligé)';
+
+            const E = (state.system === 'proton' || state.system === 'electron') ? state.fieldVal : 1.0e-7;
+            const Fe = (state.useElec && state.charge !== 0) ? Math.abs(state.charge * E) : 0;
+            document.getElementById('val-elec').textContent = (state.useElec && state.charge !== 0) ? formatNum(Fe) + ' N' : '0,00 N';
+
+            document.getElementById('val-frott').textContent = state.useFrott ? 'Actifs (-k·v)' : 'Négligés';
+
+            const fieldUnit = (state.system === 'projectile' || state.system === 'ballon') ? ' m/s²' : ' V/m';
+            document.getElementById('display-field').textContent = formatNum(state.fieldVal) + fieldUnit;
+            document.getElementById('active-field-label').textContent = 
+                (state.system === 'projectile' || state.system === 'ballon') 
+                ? `Pesanteur (g = ${formatNum(state.fieldVal)} m/s²)` 
+                : `Électrostatique (E = ${formatNum(state.fieldVal)} V/m)`;
+        }
+
+        function resetSimulation() {
+            state.isPlaying = false;
+            state.t = 0;
+
+            const rad = (state.angleDeg * Math.PI) / 180;
+            state.pos = { x: 0, y: state.y0, z: 0 };
+            state.vel = {
+                x: state.v0 * Math.cos(rad),
+                y: state.v0 * Math.sin(rad),
+                z: state.vz0
+            };
+            state.acc = computeConstantAcceleration();
+            state.trail = [{ x: state.pos.x, y: state.pos.y, z: state.pos.z, t: 0 }];
+
+            updateSlidersUI();
+            updateForcesUI();
+            updateKinematicsAndEnergyUI();
+            drawCanvas();
+        }
+
+        function stepPhysics(dt) {
+            const aBase = computeConstantAcceleration();
+
+            if (!state.useFrott) {
+                // Intégration analytique exacte dans un champ uniforme (pas d'erreur numérique)
+                state.t += dt;
+                const rad = (state.angleDeg * Math.PI) / 180;
+                const vx0 = state.v0 * Math.cos(rad);
+                const vy0 = state.v0 * Math.sin(rad);
+                const vz0 = state.vz0;
+
+                state.acc = { x: 0, y: aBase.y, z: 0 };
+                state.vel = {
+                    x: vx0,
+                    y: vy0 + aBase.y * state.t,
+                    z: vz0
+                };
+                state.pos = {
+                    x: vx0 * state.t,
+                    y: state.y0 + vy0 * state.t + 0.5 * aBase.y * state.t * state.t,
+                    z: vz0 * state.t
+                };
+            } else {
+                // Avec frottements fluides f = -k * v (méthode d'Euler semi-implicite)
+                const k = 0.08 * state.mass; // coefficient de frottement normalisé
+                state.t += dt;
+                state.acc = {
+                    x: -(k / state.mass) * state.vel.x,
+                    y: aBase.y - (k / state.mass) * state.vel.y,
+                    z: -(k / state.mass) * state.vel.z
+                };
+                state.vel.x += state.acc.x * dt;
+                state.vel.y += state.acc.y * dt;
+                state.vel.z += state.acc.z * dt;
+
+                state.pos.x += state.vel.x * dt;
+                state.pos.y += state.vel.y * dt;
+                state.pos.z += state.vel.z * dt;
+            }
+
+            state.trail.push({ x: state.pos.x, y: state.pos.y, z: state.pos.z, t: state.t });
+
+            // Condition d'arrêt au sol (y <= 0 quand il descend) ou sortie de cadre
+            if ((state.pos.y <= 0 && state.vel.y < 0 && state.t > 0.05) || state.pos.y > 40 || state.pos.x > 60) {
+                if (state.pos.y <= 0 && state.vel.y < 0) {
+                    state.pos.y = 0;
+                }
+                state.isPlaying = false;
+            }
+        }
+
+        // =========================================================================
+        // 4. MISE À JOUR DE L'INTERFACE (CINÉMATIQUE 3D, ÉQUATIONS, ÉNERGIE)
+        // =========================================================================
+        function updateSlidersUI() {
+            document.getElementById('display-v0').textContent = formatNum(state.v0, 1) + ' m/s';
+            document.getElementById('display-angle').textContent = state.angleDeg + '°';
+            document.getElementById('display-y0').textContent = formatNum(state.y0, 1) + ' m';
+            document.getElementById('display-vz0').textContent = formatNum(state.vz0, 1) + ' m/s';
+        }
+
+        function updateKinematicsAndEnergyUI() {
+            // Chronomètre et vitesse scalaire
+            document.getElementById('chrono-display').textContent = formatNum(state.t, 2) + ' s';
+            const speed = Math.hypot(state.vel.x, state.vel.y, state.vel.z);
+            document.getElementById('speed-display').textContent = formatNum(speed, 2) + ' m/s';
+
+            // 1. Coordonnées Position OM(t)
+            document.getElementById('coord-x').textContent = formatNum(state.pos.x, 2) + ' m';
+            document.getElementById('coord-y').textContent = formatNum(state.pos.y, 2) + ' m';
+            document.getElementById('coord-z').textContent = formatNum(state.pos.z, 2) + ' m';
+            const normOM = Math.hypot(state.pos.x, state.pos.y, state.pos.z);
+            document.getElementById('norm-om').textContent = formatNum(normOM, 2) + ' m';
+
+            // 2. Coordonnées Vitesse v(t)
+            document.getElementById('coord-vx').textContent = formatNum(state.vel.x, 2) + ' m/s';
+            document.getElementById('coord-vy').textContent = formatNum(state.vel.y, 2) + ' m/s';
+            document.getElementById('coord-vz').textContent = formatNum(state.vel.z, 2) + ' m/s';
+            const angleVt = (Math.atan2(state.vel.y, state.vel.x) * 180) / Math.PI;
+            document.getElementById('angle-vt').textContent = formatNum(angleVt, 1) + '°';
+
+            // 3. Coordonnées Accélération a(t)
+            document.getElementById('coord-ax').textContent = formatNum(state.acc.x, 2) + ' m/s²';
+            document.getElementById('coord-ay').textContent = formatNum(state.acc.y, 2) + ' m/s²';
+            document.getElementById('coord-az').textContent = formatNum(state.acc.z, 2) + ' m/s²';
+            const normA = Math.hypot(state.acc.x, state.acc.y, state.acc.z);
+            document.getElementById('norm-a').textContent = formatNum(normA, 2) + ' m/s²';
+
+            // Nature du mouvement
+            const motionEl = document.getElementById('motion-nature');
+            if (Math.abs(normA) < 1e-4) {
+                motionEl.textContent = 'Rectiligne uniforme (Principe d\'inertie)';
+            } else if (Math.abs(state.vel.x) < 1e-3 && Math.abs(state.vel.z) < 1e-3) {
+                motionEl.textContent = 'Rectiligne uniformément varié (Chute libre verticale)';
+            } else if (state.useFrott) {
+                motionEl.textContent = 'Curviligne freiné (Non parabolique avec frottements)';
+            } else {
+                motionEl.textContent = state.vz0 !== 0 
+                    ? 'Parabolique dans un plan incliné (3D)' 
+                    : 'Parabolique dans le plan (Oxy)';
+            }
+
+            // Bilan énergétique
+            const ec = 0.5 * state.mass * speed * speed;
+            // Énergie potentielle Ep = -m * ay * y (référence Ep = 0 en y = 0)
+            const ep = Math.max(0, -state.mass * state.acc.y * state.pos.y);
+            const em = ec + ep;
+
+            document.getElementById('val-ec').textContent = formatNum(ec, 2) + ' J';
+            document.getElementById('val-ep').textContent = formatNum(ep, 2) + ' J';
+            document.getElementById('val-em').textContent = formatNum(em, 2) + ' J';
+
+            const totalRef = Math.max(em, 1e-35);
+            document.getElementById('bar-ec').style.width = Math.min(100, (ec / totalRef) * 100) + '%';
+            document.getElementById('bar-ep').style.width = Math.min(100, (ep / totalRef) * 100) + '%';
+
+            const energyBadge = document.getElementById('energy-badge');
+            if (state.useFrott) {
+                energyBadge.textContent = 'Em diminue (frottements)';
+                energyBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800';
+            } else {
+                energyBadge.textContent = 'Em conservée (ΔEm = 0)';
+                energyBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
+            }
+
+            // Équations horaires & caractéristiques
+            const rad = (state.angleDeg * Math.PI) / 180;
+            const vx0 = state.v0 * Math.cos(rad);
+            const vy0 = state.v0 * Math.sin(rad);
+            const ay = state.acc.y;
+
+            document.getElementById('equations-horaires').innerHTML = `
+                <div>x(t) = ${formatNum(vx0, 2)} · t</div>
+                <div>y(t) = ${formatNum(0.5 * ay, 2)} · t² + ${formatNum(vy0, 2)} · t + ${formatNum(state.y0, 2)}</div>
+                <div>z(t) = ${formatNum(state.vz0, 2)} · t</div>
+            `;
+
+            // Calcul Flèche (sommet) et Portée (y = 0) si ay < 0
+            let statsHTML = '';
+            if (ay < -0.01 && !state.useFrott) {
+                const tSommet = Math.max(0, -vy0 / ay);
+                const yMax = state.y0 + vy0 * tSommet + 0.5 * ay * tSommet * tSommet;
+                const disc = vy0 * vy0 - 2 * ay * state.y0;
+                const tPortee = disc >= 0 ? (-vy0 - Math.sqrt(disc)) / ay : 0;
+                const xPortee = vx0 * tPortee;
+
+                statsHTML = `
+                    <div>Sommet (Flèche) : y<sub>max</sub> = <strong>${formatNum(yMax, 2)} m</strong> à t = ${formatNum(tSommet, 2)} s</div>
+                    <div>Portée (impact y=0) : x<sub>P</sub> = <strong>${formatNum(xPortee, 2)} m</strong> à t = ${formatNum(tPortee, 2)} s</div>
+                `;
+            } else if (ay > 0.01 && !state.useFrott) {
+                statsHTML = `
+                    <div>Déviation vers le haut ($a_y > 0$) : trajectoire parabolique ascendante.</div>
+                    <div>Ordonnée à x = 10 m : y = <strong>${formatNum(state.y0 + (vy0/vx0)*10 + 0.5*ay*Math.pow(10/vx0, 2), 2)} m</strong></div>
+                `;
+            } else {
+                statsHTML = `<div>Trajectoire modifiée par les forces actives ou champ nul.</div>`;
+            }
+            document.getElementById('trajectoire-stats').innerHTML = statsHTML;
+        }
+
+        // =========================================================================
+        // 5. RENDU GRAPHIQUE SUR LE CANEVAS (PARABOLE, VECTEURS, ANGLES)
+        // =========================================================================
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawCanvas();
+        }
+
+        function drawArrow(fromX, fromY, toX, toY, color, label, lineWidth = 2.5) {
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const len = Math.hypot(dx, dy);
+            if (len < 4) return;
+
+            const angle = Math.atan2(dy, dx);
+            const headLen = 9;
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = lineWidth;
+
+            // Tige
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            // Pointe
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            // Étiquette du vecteur
+            if (label) {
+                ctx.font = 'bold 12px Inter, sans-serif';
+                ctx.fillText(label, toX + 6, toY - 6);
+            }
+            ctx.restore();
+        }
+
+        function drawCanvas() {
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            ctx.clearRect(0, 0, width, height);
+
+            // Marges et échelle (en pixels par mètre)
+            const marginLeft = 55;
+            const marginBottom = 45;
+            const worldWidthMeters = 36;  // 0 à 36 m affichés horizontalement
+            const worldHeightMeters = 20; // 0 à 20 m affichés verticalement
+
+            const scaleX = (width - marginLeft - 30) / worldWidthMeters;
+            const scaleY = (height - marginBottom - 30) / worldHeightMeters;
+            const scale = Math.min(scaleX, scaleY);
+
+            const originX = marginLeft;
+            const originY = height - marginBottom;
+
+            const toPxX = (x) => originX + x * scale;
+            const toPxY = (y) => originY - y * scale;
+
+            // 1. Grille graduée (tous les 2 mètres)
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 1;
+            ctx.font = '11px JetBrains Mono, monospace';
+            ctx.fillStyle = '#94a3b8';
+
+            for (let x = 0; x <= worldWidthMeters; x += 2) {
+                const px = toPxX(x);
+                if (px > width - 10) break;
+                ctx.beginPath();
+                ctx.moveTo(px, 15);
+                ctx.lineTo(px, originY);
+                ctx.stroke();
+                if (x % 4 === 0) {
+                    ctx.fillText(x + 'm', px - 8, originY + 18);
+                }
+            }
+
+            for (let y = 0; y <= worldHeightMeters; y += 2) {
+                const py = toPxY(y);
+                if (py < 15) break;
+                ctx.beginPath();
+                ctx.moveTo(originX, py);
+                ctx.lineTo(width - 15, py);
+                ctx.stroke();
+                if (y % 4 === 0 && y > 0) {
+                    ctx.fillText(y + 'm', originX - 34, py + 4);
+                }
+            }
+
+            // 2. Axes principaux (O ; i, j)
+            drawArrow(originX, originY, width - 20, originY, '#475569', 'x (m)', 2);
+            drawArrow(originX, originY, originX, 20, '#475569', 'y (m)', 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillText('O', originX - 16, originY + 16);
+
+            // Vecteurs unitaires i et j
+            drawArrow(originX, originY, originX + scale * 1.5, originY, '#0f172a', 'i', 2);
+            drawArrow(originX, originY, originX, originY - scale * 1.5, '#0f172a', 'j', 2);
+
+            // 3. Parabole théorique prédictive en pointillés (si pas de frottements)
+            if (!state.useFrott) {
+                const rad = (state.angleDeg * Math.PI) / 180;
+                const vx0 = state.v0 * Math.cos(rad);
+                const vy0 = state.v0 * Math.sin(rad);
+                const ay = computeConstantAcceleration().y;
+
+                ctx.save();
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let tSim = 0; tSim <= 5; tSim += 0.04) {
+                    const tx = vx0 * tSim;
+                    const ty = state.y0 + vy0 * tSim + 0.5 * ay * tSim * tSim;
+                    if (ty < -0.5 || tx > worldWidthMeters + 5) break;
+                    const px = toPxX(tx);
+                    const py = toPxY(ty);
+                    if (tSim === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 4. Trajectoire parcourue (parabole qui se dessine en bleu)
+            if (state.trail.length > 1) {
+                ctx.save();
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                state.trail.forEach((pt, idx) => {
+                    const px = toPxX(pt.x);
+                    const py = toPxY(pt.y);
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Coordonnées écran du mobile M
+            const mx = toPxX(state.pos.x);
+            const my = toPxY(state.pos.y);
+
+            // 5. Angle initial alpha au point de départ
+            if (state.showAngles) {
+                const startPxX = toPxX(0);
+                const startPxY = toPxY(state.y0);
+                const rad = (state.angleDeg * Math.PI) / 180;
+
+                // Horizontale de référence
+                ctx.save();
+                ctx.setLineDash([3, 3]);
+                ctx.strokeStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.moveTo(startPxX, startPxY);
+                ctx.lineTo(startPxX + 55, startPxY);
+                ctx.stroke();
+                ctx.restore();
+
+                // Arc de l'angle alpha
+                ctx.save();
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                if (rad >= 0) {
+                    ctx.arc(startPxX, startPxY, 34, -rad, 0);
+                } else {
+                    ctx.arc(startPxX, startPxY, 34, 0, -rad);
+                }
+                ctx.stroke();
+                ctx.fillStyle = '#b45309';
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.fillText(`α=${state.angleDeg}°`, startPxX + 38, startPxY - (rad >= 0 ? 8 : -14));
+                ctx.restore();
+            }
+
+            // 6. Vecteur Position OM(t)
+            if (state.showVecOM) {
+                drawArrow(originX, originY, mx, my, '#2563eb', 'OM', 2);
+            }
+
+            // 7. Vecteur Vitesse v(t) et son angle instantané theta(t)
+            if (state.showVecV) {
+                const vScale = 3.2; // facteur visuel pour la flèche vitesse
+                const vxEnd = mx + state.vel.x * vScale;
+                const vyEnd = my - state.vel.y * vScale;
+                drawArrow(mx, my, vxEnd, vyEnd, '#059669', 'v', 2.5);
+
+                if (state.showAngles && state.t > 0.05) {
+                    const thetaRad = Math.atan2(state.vel.y, state.vel.x);
+                    ctx.save();
+                    ctx.setLineDash([2, 2]);
+                    ctx.strokeStyle = '#6ee7b7';
+                    ctx.beginPath();
+                    ctx.moveTo(mx, my);
+                    ctx.lineTo(mx + 35, my);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.strokeStyle = '#059669';
+                    ctx.beginPath();
+                    if (thetaRad >= 0) ctx.arc(mx, my, 22, -thetaRad, 0);
+                    else ctx.arc(mx, my, 22, 0, -thetaRad);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // 8. Vecteur Accélération a(t)
+            if (state.showVecA) {
+                const aScale = 4.5;
+                const axEnd = mx + state.acc.x * aScale;
+                const ayEnd = my - state.acc.y * aScale;
+                drawArrow(mx, my, axEnd, ayEnd, '#e11d48', 'a', 2.5);
+            }
+
+            // 9. Point mobile M (taille modulée légèrement par z pour suggérer la profondeur)
+            const zScaleRadius = Math.max(5, Math.min(12, 7 + state.pos.z * 0.3));
+            ctx.save();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(mx, my, zScaleRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Nom du point M
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillText('M', mx - 14, my - 10);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 6. BOUCLE D'ANIMATION & ÉCOUTEURS D'ÉVÉNEMENTS
+        // =========================================================================
+        function animationLoop() {
+            if (state.isPlaying) {
+                stepPhysics(state.dt);
+                updateKinematicsAndEnergyUI();
+                drawCanvas();
+            }
+            requestAnimationFrame(animationLoop);
+        }
+
+        // Écouteurs : Choix méthodologiques
+        elSelectSystem.addEventListener('change', (e) => {
+            configureSystemPreset(e.target.value);
+        });
+
+        elSelectRef.addEventListener('change', (e) => {
+            state.referentiel = e.target.value;
+            const refDesc = document.getElementById('ref-desc');
+            const refAlert = document.getElementById('ref-alert');
+
+            if (state.referentiel === 'terrestre') {
+                refDesc.textContent = 'Référentiel terrestre supposé galiléen sur la courte durée de l\'expérience, muni d\'un repère orthonormé (O ; i, j, k).';
+                refAlert.innerHTML = '<span>✓</span><span>2e loi de Newton applicable directement</span>';
+                refAlert.className = 'mt-3 pt-2.5 border-t border-slate-200 text-xs font-medium text-emerald-700 flex items-center gap-1.5';
+            } else if (state.referentiel === 'laboratoire') {
+                refDesc.textContent = 'Référentiel du laboratoire supposé galiléen (idéal pour l\'étude des particules chargées entre les armatures d\'un condensateur).';
+                refAlert.innerHTML = '<span>✓</span><span>2e loi de Newton applicable directement</span>';
+                refAlert.className = 'mt-3 pt-2.5 border-t border-slate-200 text-xs font-medium text-emerald-700 flex items-center gap-1.5';
+            } else {
+                refDesc.textContent = 'Référentiel accéléré (non galiléen) : le principe d\'inertie ne s\'applique pas directement sans forces fictives d\'inertie.';
+                refAlert.innerHTML = '<span>⚠</span><span>Attention : référentiel non galiléen (ajout terme d\'inertie)</span>';
+                refAlert.className = 'mt-3 pt-2.5 border-t border-slate-200 text-xs font-medium text-amber-700 flex items-center gap-1.5';
+            }
+            resetSimulation();
+        });
+
+        elCheckPoids.addEventListener('change', (e) => { state.usePoids = e.target.checked; resetSimulation(); });
+        elCheckElec.addEventListener('change', (e) => { state.useElec = e.target.checked; resetSimulation(); });
+        elCheckFrott.addEventListener('change', (e) => { state.useFrott = e.target.checked; resetSimulation(); });
+
+        // Écouteurs : Sliders
+        sliderV0.addEventListener('input', (e) => { state.v0 = parseFloat(e.target.value); resetSimulation(); });
+        sliderAngle.addEventListener('input', (e) => { state.angleDeg = parseInt(e.target.value, 10); resetSimulation(); });
+        sliderY0.addEventListener('input', (e) => { state.y0 = parseFloat(e.target.value); resetSimulation(); });
+        sliderVz0.addEventListener('input', (e) => { state.vz0 = parseFloat(e.target.value); resetSimulation(); });
+        sliderField.addEventListener('input', (e) => { state.fieldVal = parseFloat(e.target.value); resetSimulation(); });
+
+        // Écouteurs : Options vecteurs
+        document.getElementById('toggle-vec-v').addEventListener('change', (e) => { state.showVecV = e.target.checked; drawCanvas(); });
+        document.getElementById('toggle-vec-a').addEventListener('change', (e) => { state.showVecA = e.target.checked; drawCanvas(); });
+        document.getElementById('toggle-vec-om').addEventListener('change', (e) => { state.showVecOM = e.target.checked; drawCanvas(); });
+        document.getElementById('toggle-angles').addEventListener('change', (e) => { state.showAngles = e.target.checked; drawCanvas(); });
+
+        // Écouteurs : Boutons chronomètre
+        document.getElementById('btn-play').addEventListener('click', () => {
+            if (state.pos.y <= 0 && state.t > 0.1) resetSimulation();
+            state.isPlaying = true;
+        });
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            state.isPlaying = false;
+        });
+        document.getElementById('btn-step').addEventListener('click', () => {
+            state.isPlaying = false;
+            stepPhysics(0.05);
+            updateKinematicsAndEnergyUI();
+            drawCanvas();
+        });
+        document.getElementById('btn-reset').addEventListener('click', resetSimulation);
+
+        // Initialisation au chargement
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function () {
+            resizeCanvas();
+            configureSystemPreset('projectile');
+            animationLoop();
+        };
+    </script>
+</body>
+</html>
